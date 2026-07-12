@@ -1,44 +1,49 @@
-const url="https://opensheet.elk.sh/1PC57PrlQnDuKwRx2-171FtUuDNOGfcoGtseNao4elUY/Sheet1";
+const url = "https://opensheet.elk.sh/1PC57PrlQnDuKwRx2-171FtUuDNOGfcoGtseNao4elUY/Sheet1";
 
-let medicines=[];
+let medicines = [];
 
-fetch(url)
-.then(res=>res.json())
-.then(data=>{
-    medicines=data;
-    display(data);
-})
-.catch(()=>{
-    document.getElementById("cards").innerHTML="<h2>Unable to load data.</h2>";
-});
+// Load data
+fetchData();
 
-function display(data){
+function fetchData() {
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            medicines = data;
+            filterAndDisplay();
+        })
+        .catch(() => {
+            document.getElementById("cards").innerHTML =
+                "<h2>Unable to load data.</h2>";
+        });
+}
 
-    let html="";
+function display(data) {
 
-    data.forEach(row=>{
-        
-        const medicineEnglishName = row["Medicine English Name"];
-        const medicineBanglaName = row["Medicine Bangla Name"];
-        const genericName = row["Generic name"];
-        const dosageType = row["Type"];
-        const companyName = row["Company Name"];
-        const expireDate = row["Expire Date"];
-        const expiresIn = row["Expires In"];
-        const price = row["Price"];
-        const category = row["Category"];
-        const dose = row["Dose"];
-        const Description = row["Description"];
+    let html = "";
 
-        html+=`
+    data.forEach(row => {
 
+        const medicineEnglishName = row["Medicine English Name"] || "";
+        const medicineBanglaName = row["Medicine Bangla Name"] || "";
+        const genericName = row["Generic name"] || "";
+        const dosageType = row["Type"] || "";
+        const companyName = row["Company Name"] || "";
+        const expireDate = row["Expire Date"] || "";
+        const expiresIn = row["Expires In"] || "";
+        const price = row["Price"] || "";
+        const category = row["Category"] || "";
+        const dose = row["Dose"] || "";
+        const description = row["Description"] || "";
+
+        html += `
         <div class="card">
-        
+
             <div class="name">${medicineEnglishName}</div>
 
             <div class="bn">${medicineBanglaName}</div>
 
-            <div class="generic"> ${genericName} </div>
+            <div class="generic">${genericName}</div>
 
             <hr>
 
@@ -48,7 +53,7 @@ function display(data){
             </div>
 
             <div class="info">
-                <b>🏭 Company </b>
+                <b>🏭 Company</b>
                 <span>${companyName}</span>
             </div>
 
@@ -74,48 +79,64 @@ function display(data){
 
             <div class="section">💊 Dose</div>
 
-            <div class="text">
-                ${dose}
-            </div>
+            <div class="text">${dose}</div>
 
             <div class="section">🩺 Description</div>
 
-            <div class="text">
-                ${Description}
-            </div>
+            <div class="text">${description}</div>
+
+            <button>Add to Cart</button>
 
         </div>
-
         `;
-
     });
 
-    document.getElementById("cards").classList.remove("loading");
-    document.getElementById("cards").innerHTML=html;
-
+    const cards = document.getElementById("cards");
+    cards.classList.remove("loading");
+    cards.innerHTML = html;
 }
 
-document.getElementById("search").addEventListener("keyup",function(){
+// Search Function
+function filterAndDisplay() {
 
-    const q=this.value.toLowerCase();
+    const searchBox = document.getElementById("search");
 
-    const filtered=medicines.filter(r=>{
+    if (!searchBox) return;
 
-        return JSON.stringify(r).toLowerCase().includes(q);
+    const q = searchBox.value.trim().toLowerCase();
+
+    if (q === "") {
+        display(medicines);
+        return;
+    }
+
+    const filtered = medicines.filter(row => {
+
+        const medicineEnglishName = (row["Medicine English Name"] || "").toLowerCase();
+        const medicineBanglaName = (row["Medicine Bangla Name"] || "").toLowerCase();
+        const genericName = (row["Generic name"] || "").toLowerCase();
+        const description = (row["Description"] || "").toLowerCase();
+        const companyName = (row["Company Name"] || "").toLowerCase();
+
+        return (
+            medicineEnglishName.includes(q) ||
+            medicineBanglaName.includes(q) ||
+            genericName.includes(q) ||
+            description.includes(q) ||
+            companyName.includes(q)
+        );
 
     });
 
     display(filtered);
+}
+
+// Wait until HTML is loaded
+window.addEventListener("DOMContentLoaded", () => {
+
+    document.getElementById("search").addEventListener("input", filterAndDisplay);
 
 });
 
-setInterval(()=>{
-
-fetch(url)
-.then(r=>r.json())
-.then(d=>{
-    medicines=d;
-    display(d);
-});
-
-},3000);
+// Auto Refresh Every 3 Seconds
+setInterval(fetchData, 3000);
